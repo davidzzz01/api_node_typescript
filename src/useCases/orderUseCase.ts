@@ -8,19 +8,24 @@ export type OrderRepo = {
   delete(id: number): boolean;
 };
 
-export function list(repo: OrderRepo): Order[] {
+export function list(repo: OrderRepo): Order[] 
+{
   return repo.getAll();
 }
 
-export function getById(repo: OrderRepo, id: number): Order | null {
+export function getById(repo: OrderRepo, id: number): Order | null 
+{
   return repo.getById(id);
 }
 
-export function create(repo: OrderRepo, payload: Partial<Order>): Order {
+export function create(repo: OrderRepo, payload: Partial<Order>): Order 
+{
   return repo.create(payload);
 }
 
-export function update(repo: OrderRepo, id: number, payload: Partial<Order>): Order | null {
+
+export function update(repo: OrderRepo, id: number, payload: Partial<Order>): Order | null 
+{
   return repo.update(id, payload);
 }
 

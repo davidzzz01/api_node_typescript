@@ -8,21 +8,25 @@ export class SaleDao {
         this.db = db;
     }
 
-    getAll(): Sale[] {
+    getAll(): Sale[] 
+    {
         return this.db.prepare('SELECT * FROM sales').all() as Sale[];
     }
 
-    getById(id: number): Sale | null {
+    getById(id: number): Sale | null 
+    {
         const row = this.db.prepare('SELECT * FROM sales WHERE id = ?').get(id);
         return row ?? null;
     }
 
-    create(payload: Partial<Sale>): Sale {
+    create(payload: Partial<Sale>): Sale 
+    {
         const info = this.db.prepare('INSERT INTO sales (orderId, productId, quantity, total, soldAt) VALUES (@orderId, @productId, @quantity, @total, @soldAt)').run({ orderId: payload.orderId ?? 0, productId: payload.productId ?? 0, quantity: payload.quantity ?? 1, total: payload.total ?? 0, soldAt: payload.soldAt ?? new Date().toISOString() });
         return { id: Number(info.lastInsertRowid), orderId: payload.orderId ?? 0, productId: payload.productId ?? 0, quantity: payload.quantity ?? 1, total: payload.total ?? 0, soldAt: payload.soldAt ?? new Date().toISOString() } as Sale;
     }
 
-    update(id: number, payload: Partial<Sale>): Sale | null {
+    update(id: number, payload: Partial<Sale>): Sale | null 
+    {
         const existing = this.db.prepare('SELECT * FROM sales WHERE id = ?').get(id);
         if (!existing) return null;
         const updated = { ...existing, ...payload } as any;
@@ -30,7 +34,8 @@ export class SaleDao {
         return updated as Sale;
     }
 
-    delete(id: number): boolean {
+    delete(id: number): boolean 
+    {
         const info = this.db.prepare('DELETE FROM sales WHERE id = ?').run(id);
         return info.changes > 0;
     }
