@@ -1,6 +1,13 @@
+export interface OrderItem {
+    id?: number;
+    productId: number;
+    quantity: number;
+    unitPrice: number;
+}
+
 export interface Order {
     id: number;
-    productIds: number[];
+    items: OrderItem[];
     total: number;
     createdAt: string;
     status?: 'pending' | 'paid' | 'shipped' | 'cancelled';
@@ -18,7 +25,7 @@ export interface Order {
 export function mapRawToOrder(raw: Record<string, unknown>, index: number): Order {
     return {
         id: (raw.id as number) ?? index + 1,
-        productIds: (raw.productIds as number[]) ?? [],
+        items: (raw.items as OrderItem[]) ?? [],
         total: Number(raw.total ?? 0),
         createdAt: String(raw.createdAt ?? new Date().toISOString()),
         status: raw.status as Order['status'],

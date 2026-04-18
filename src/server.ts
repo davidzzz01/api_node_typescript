@@ -1,18 +1,20 @@
-import http from 'http';
-import router from './router';
-import './routes';
+import 'express-async-errors';
+import express from 'express';
+import cors from 'cors';
+import routes from './routes';
+import { errorHandler } from './middlewares/errorHandler';
 
 const PORT = Number(process.env.PORT ?? 3000);
 
-const server = http.createServer(async (req, res) => {
-    try {
-        await router.handle(req, res);
-    } catch (err) {
-        res.writeHead(500, { 'Content-Type': 'application/json' });
-        res.end(JSON.stringify({ error: 'Internal server error' }));
-    }
-});
+const app = express();
 
-server.listen(PORT, () => {
+app.use(cors());
+app.use(express.json());
+
+app.use(routes);
+
+app.use(errorHandler);
+
+app.listen(PORT, () => {
     console.log(`Server running at http://localhost:${PORT}`);
 });
