@@ -1,27 +1,51 @@
-import router from './router';
-import ProductController from './controllers/productController';
-import OrderController from './controllers/orderController';
-import SaleController from './controllers/saleController';
+import { Router } from 'express';
+import { validate } from './middlewares/validate';
+import { ProductSchema, OrderSchema, SaleSchema } from './types/schemas';
 
+import db from './services/sqliteService';
 
-router.get('/products', ProductController.index as any);
-router.get('/products/:id', ProductController.show as any);
-router.post('/products', ProductController.store as any);
-router.put('/products/:id', ProductController.update as any);
-router.delete('/products/:id', ProductController.destroy as any);
+import ProductDao from './dao/productDao';
+import OrderDao from './dao/orderDao';
+import SaleDao from './dao/saleDao';
 
+import { ProductUseCase } from './usecases/productUseCase';
+import { OrderUseCase } from './usecases/orderUseCase';
+import { SaleUseCase } from './usecases/saleUseCase';
 
-router.get('/orders', OrderController.index as any);
-router.get('/orders/:id', OrderController.show as any);
-router.post('/orders', OrderController.store as any);
-router.put('/orders/:id', OrderController.update as any);
-router.delete('/orders/:id', OrderController.destroy as any);
+import { ProductController } from './controllers/productController';
+import { OrderController } from './controllers/orderController';
+import { SaleController } from './controllers/saleController';
 
+const router = Router();
 
-router.get('/sales', SaleController.index as any);
-router.get('/sales/:id', SaleController.show as any);
-router.post('/sales', SaleController.store as any);
-router.put('/sales/:id', SaleController.update as any);
-router.delete('/sales/:id', SaleController.destroy as any);
+const productDao = new ProductDao(db);
+const productUseCase = new ProductUseCase(productDao);
+const productController = new ProductController(productUseCase);
+
+const orderDao = new OrderDao(db);
+const orderUseCase = new OrderUseCase(orderDao);
+const orderController = new OrderController(orderUseCase);
+
+const saleDao = new SaleDao(db);
+const saleUseCase = new SaleUseCase(saleDao);
+const saleController = new SaleController(saleUseCase);
+
+router.get('/products', productController.index);
+router.get('/products/:id', productController.show);
+router.post('/products', validate(ProductSchema), productController.store);
+router.put('/products/:id', validate(ProductSchema.partial()), productController.update);
+router.delete('/products/:id', productController.destroy);
+
+router.get('/orders', orderController.index);
+router.get('/orders/:id', orderController.show);
+router.post('/orders', validate(OrderSchema), orderController.store);
+router.put('/orders/:id', validate(OrderSchema.partial()), orderController.update);
+router.delete('/orders/:id', orderController.destroy);
+
+router.get('/sales', saleController.index);
+router.get('/sales/:id', saleController.show);
+router.post('/sales', validate(SaleSchema), saleController.store);
+router.put('/sales/:id', validate(SaleSchema.partial()), saleController.update);
+router.delete('/sales/:id', saleController.destroy);
 
 export default router;

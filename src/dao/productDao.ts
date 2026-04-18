@@ -1,4 +1,4 @@
-import Database from 'better-sqlite3';
+
 import type { Product } from '../models/product';
 
 export class ProductDao {
@@ -33,7 +33,8 @@ export class ProductDao {
         const existing = this.db.prepare('SELECT * FROM products WHERE id = ?').get(id);
         if (!existing) return null;
         const updated = { ...existing, ...payload } as any;
-        this.db.prepare('UPDATE products SET name=@name, description=@description, price=@price, sku=@sku WHERE id=@id').run({ id, name: updated.name, description: updated.description, price: updated.price, sku: updated.sku });
+        this.db.prepare('UPDATE products SET name=@name, description=@description, price=@price, sku=@sku WHERE id=@id').run(
+            { id, name: updated.name, description: updated.description, price: updated.price, sku: updated.sku });
         return updated as Product;
     }
 

@@ -1,0 +1,6 @@
+CREATE TABLE IF NOT EXISTS orders (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    total REAL NOT NULL DEFAULT 0,
+    createdAt TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'pending'
+);
