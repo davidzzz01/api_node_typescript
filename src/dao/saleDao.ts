@@ -1,43 +1,65 @@
-
+import type Database from 'better-sqlite3';
 import type { Sale } from '../models/sale';
 
+export interface SaleWrite {
+    orderId: number | null;
+    productId: number;
+    quantity: number;
+    total: number;
+    soldAt: string;
+}
+
 export class SaleDao {
-    private db: any;
+    constructor(private db: Database.Database) {}
 
-    constructor(db: any) {
-        this.db = db;
+    async getAll(limit: number, offset: number): Promise<Sale[]> {
+        return this.db
+            .prepare<[number, number], Sale>('SELECT * FROM sales ORDER BY id LIMIT ? OFFSET ?')
+            .all(limit, offset);
     }
 
-    getAll(): Sale[] 
-    {
-        return this.db.prepare('SELECT * FROM sales').all() as Sale[];
+    async count(): Promise<number> {
+        const row = this.db
+            .prepare<[], { total: number }>('SELECT COUNT(*) AS total FROM sales')
+            .get();
+        return row?.total ?? 0;
     }
 
-    getById(id: number): Sale | null 
-    {
-        const row = this.db.prepare('SELECT * FROM sales WHERE id = ?').get(id);
-        return row ?? null;
+    async getById(id: number): Promise<Sale | null> {
+        return this.db
+            .prepare<[number], Sale>('SELECT * FROM sales WHERE id = ?')
+            .get(id) ?? null;
     }
 
-    create(payload: Partial<Sale>): Sale 
-    {
-        const info = this.db.prepare('INSERT INTO sales (orderId, productId, quantity, total, soldAt) VALUES (@orderId, @productId, @quantity, @total, @soldAt)').run({ orderId: payload.orderId ?? 0, productId: payload.productId ?? 0, quantity: payload.quantity ?? 1, total: payload.total ?? 0, soldAt: payload.soldAt ?? new Date().toISOString() });
-        return { id: Number(info.lastInsertRowid), orderId: payload.orderId ?? 0, productId: payload.productId ?? 0, quantity: payload.quantity ?? 1, total: payload.total ?? 0, soldAt: payload.soldAt ?? new Date().toISOString() } as Sale;
+    async create(payload: SaleWrite): Promise<Sale> {
+        const info = this.db
+            .prepare('INSERT INTO sales (orderId, productId, quantity, total, soldAt) VALUES (@orderId, @productId, @quantity, @total, @soldAt)')
+            .run(payload);
+
+        return { ...payload, id: Number(info.lastInsertRowid) };
     }
 
-    update(id: number, payload: Partial<Sale>): Sale | null 
-    {
-        const existing = this.db.prepare('SELECT * FROM sales WHERE id = ?').get(id);
+    async update(id: number, payload: Partial<SaleWrite>): Promise<Sale | null> {
+        const existing = await this.getById(id);
         if (!existing) return null;
-        const updated = { ...existing, ...payload } as any;
-        this.db.prepare('UPDATE sales SET orderId=@orderId, productId=@productId, quantity=@quantity, total=@total, soldAt=@soldAt WHERE id=@id').run({ id, orderId: updated.orderId, productId: updated.productId, quantity: updated.quantity, total: updated.total, soldAt: updated.soldAt });
-        return updated as Sale;
+
+        const updated: Sale = { ...existing, ...payload };
+        const info = this.db
+            .prepare('UPDATE sales SET orderId=@orderId, productId=@productId, quantity=@quantity, total=@total, soldAt=@soldAt WHERE id=@id')
+            .run({
+                id,
+                orderId: updated.orderId,
+                productId: updated.productId,
+                quantity: updated.quantity,
+                total: updated.total,
+                soldAt: updated.soldAt,
+            });
+
+        return info.changes > 0 ? updated : null;
     }
 
-    delete(id: number): boolean 
-    {
-        const info = this.db.prepare('DELETE FROM sales WHERE id = ?').run(id);
-        return info.changes > 0;
+    async delete(id: number): Promise<boolean> {
+        return this.db.prepare<[number]>('DELETE FROM sales WHERE id = ?').run(id).changes > 0;
     }
 }
 

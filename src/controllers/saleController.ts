@@ -1,17 +1,17 @@
 import type { Request, Response } from 'express';
 import { SaleUseCase } from '../usecases/saleUseCase';
+import { PaginationSchema } from '../schemas/pagination.schema';
 
 export class SaleController {
     constructor(private saleUseCase: SaleUseCase) {}
 
     index = async (req: Request, res: Response) => {
-        const sales = this.saleUseCase.list();
-        res.json(sales);
+        const { limit, offset } = PaginationSchema.parse(req.query);
+        res.json(await this.saleUseCase.list(limit, offset));
     }
 
     show = async (req: Request, res: Response) => {
-        const id = Number(req.params.id);
-        const sale = this.saleUseCase.getById(id);
+        const sale = await this.saleUseCase.getById(Number(req.params.id));
         if (!sale) {
             return res.status(404).json({ message: 'Sale not found' });
         }
@@ -19,15 +19,11 @@ export class SaleController {
     }
 
     store = async (req: Request, res: Response) => {
-        const payload = req.body;
-        const sale = this.saleUseCase.create(payload);
-        res.status(201).json(sale);
+        res.status(201).json(await this.saleUseCase.create(req.body));
     }
 
     update = async (req: Request, res: Response) => {
-        const id = Number(req.params.id);
-        const payload = req.body;
-        const sale = this.saleUseCase.update(id, payload);
+        const sale = await this.saleUseCase.update(Number(req.params.id), req.body);
         if (!sale) {
             return res.status(404).json({ message: 'Sale not found' });
         }
@@ -35,11 +31,10 @@ export class SaleController {
     }
 
     destroy = async (req: Request, res: Response) => {
-        const id = Number(req.params.id);
-        const ok = this.saleUseCase.remove(id);
-        if (ok) {
-            return res.json({ message: 'Sale deleted' });
+        const removed = await this.saleUseCase.remove(Number(req.params.id));
+        if (!removed) {
+            return res.status(404).json({ message: 'Sale not found' });
         }
-        res.status(404).json({ message: 'Sale not found' });
+        res.json({ message: 'Sale deleted' });
     }
 }

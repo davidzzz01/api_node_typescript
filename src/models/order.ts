@@ -1,7 +1,7 @@
-export interface OrderItem {
+import type { OrderItemInput, OrderStatus } from '../schemas/order.schema';
+
+export interface OrderItem extends OrderItemInput {
     id?: number;
-    productId: number;
-    quantity: number;
     unitPrice: number;
 }
 
@@ -10,25 +10,54 @@ export interface Order {
     items: OrderItem[];
     total: number;
     createdAt: string;
-    status?: 'pending' | 'paid' | 'shipped' | 'cancelled';
-    [key: string]: unknown;
+    status: OrderStatus;
 }
 
-/**
- * 
- * 
- * Maps a raw object to an Order interface.
- * @param raw The raw object to map.
- * @param index The index of the object in the array, used to generate a default ID if missing.
- * @returns An Order object.
- */
-export function mapRawToOrder(raw: Record<string, unknown>, index: number): Order {
-    return {
-        id: (raw.id as number) ?? index + 1,
-        items: (raw.items as OrderItem[]) ?? [],
-        total: Number(raw.total ?? 0),
-        createdAt: String(raw.createdAt ?? new Date().toISOString()),
-        status: raw.status as Order['status'],
-        ...raw,
-    } as Order;
+export interface OrderJoinRow {
+    id: number;
+    total: number;
+    createdAt: string;
+    status: OrderStatus;
+    itemId: number | null;
+    productId: number | null;
+    quantity: number | null;
+    unitPrice: number | null;
+}
+
+export function calculateTotal(items: OrderItem[]): number {
+    return items.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0);
+}
+
+export function canBePaid(order: Order): boolean {
+    return order.status === 'pending';
+}
+
+export function mapRowsToOrders(rows: OrderJoinRow[]): Order[] {
+    const orders: Order[] = [];
+
+    for (const row of rows) {
+        let current = orders[orders.length - 1];
+
+        if (!current || current.id !== row.id) {
+            current = {
+                id: row.id,
+                total: row.total,
+                createdAt: row.createdAt,
+                status: row.status,
+                items: [],
+            };
+            orders.push(current);
+        }
+
+        if (row.itemId !== null) {
+            current.items.push({
+                id: row.itemId,
+                productId: row.productId as number,
+                quantity: row.quantity as number,
+                unitPrice: row.unitPrice as number,
+            });
+        }
+    }
+
+    return orders;
 }

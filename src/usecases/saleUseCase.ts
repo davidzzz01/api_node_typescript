@@ -1,26 +1,59 @@
 import type { Sale } from '../models/sale';
-import SaleDao from '../dao/saleDao';
+import { calculateSaleTotal } from '../models/sale';
+import type SaleDao from '../dao/saleDao';
+import type ProductDao from '../dao/productDao';
+import type { SaleInput, SaleUpdateInput } from '../schemas/sale.schema';
+import type { Page } from '../schemas/pagination.schema';
+import { AppError } from '../errors';
 
 export class SaleUseCase {
-    constructor(private saleDao: SaleDao) {}
+    constructor(private saleDao: SaleDao, private productDao: ProductDao) {}
 
-    list(): Sale[] {
-        return this.saleDao.getAll();
+    async list(limit: number, offset: number): Promise<Page<Sale>> {
+        const [data, total] = await Promise.all([
+            this.saleDao.getAll(limit, offset),
+            this.saleDao.count(),
+        ]);
+        return { data, limit, offset, total };
     }
 
-    getById(id: number): Sale | null {
+    async getById(id: number): Promise<Sale | null> {
         return this.saleDao.getById(id);
     }
 
-    create(payload: Partial<Sale>): Sale {
-        return this.saleDao.create(payload);
+    async create(input: SaleInput): Promise<Sale> {
+        const product = await this.productDao.getById(input.productId);
+        if (!product) throw new AppError(400, `Product ${input.productId} not found`);
+
+        return this.saleDao.create({
+            orderId: input.orderId ?? null,
+            productId: input.productId,
+            quantity: input.quantity,
+            total: calculateSaleTotal(product.price, input.quantity),
+            soldAt: input.soldAt ?? new Date().toISOString(),
+        });
     }
 
-    update(id: number, payload: Partial<Sale>): Sale | null {
-        return this.saleDao.update(id, payload);
+    async update(id: number, input: SaleUpdateInput): Promise<Sale | null> {
+        const existing = await this.saleDao.getById(id);
+        if (!existing) return null;
+
+        const productId = input.productId ?? existing.productId;
+        const quantity = input.quantity ?? existing.quantity;
+
+        const product = await this.productDao.getById(productId);
+        if (!product) throw new AppError(400, `Product ${productId} not found`);
+
+        return this.saleDao.update(id, {
+            orderId: input.orderId ?? existing.orderId,
+            productId,
+            quantity,
+            total: calculateSaleTotal(product.price, quantity),
+            soldAt: input.soldAt ?? existing.soldAt,
+        });
     }
 
-    remove(id: number): boolean {
+    async remove(id: number): Promise<boolean> {
         return this.saleDao.delete(id);
     }
 }

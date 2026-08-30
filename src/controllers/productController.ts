@@ -1,17 +1,17 @@
 import type { Request, Response } from 'express';
 import { ProductUseCase } from '../usecases/productUseCase';
+import { PaginationSchema } from '../schemas/pagination.schema';
 
 export class ProductController {
     constructor(private productUseCase: ProductUseCase) {}
 
     index = async (req: Request, res: Response) => {
-        const products = this.productUseCase.list();
-        res.json(products);
+        const { limit, offset } = PaginationSchema.parse(req.query);
+        res.json(await this.productUseCase.list(limit, offset));
     }
 
     show = async (req: Request, res: Response) => {
-        const id = Number(req.params.id);
-        const product = this.productUseCase.getById(id);
+        const product = await this.productUseCase.getById(Number(req.params.id));
         if (!product) {
             return res.status(404).json({ message: 'Product not found' });
         }
@@ -19,15 +19,11 @@ export class ProductController {
     }
 
     store = async (req: Request, res: Response) => {
-        const payload = req.body;
-        const product = this.productUseCase.create(payload);
-        res.status(201).json(product);
+        res.status(201).json(await this.productUseCase.create(req.body));
     }
 
     update = async (req: Request, res: Response) => {
-        const id = Number(req.params.id);
-        const payload = req.body;
-        const product = this.productUseCase.update(id, payload);
+        const product = await this.productUseCase.update(Number(req.params.id), req.body);
         if (!product) {
             return res.status(404).json({ message: 'Product not found' });
         }
@@ -35,11 +31,10 @@ export class ProductController {
     }
 
     destroy = async (req: Request, res: Response) => {
-        const id = Number(req.params.id);
-        const ok = this.productUseCase.remove(id);
-        if (ok) {
-            return res.json({ message: 'Product deleted' });
+        const removed = await this.productUseCase.remove(Number(req.params.id));
+        if (!removed) {
+            return res.status(404).json({ message: 'Product not found' });
         }
-        res.status(404).json({ message: 'Product not found' });
+        res.json({ message: 'Product deleted' });
     }
 }

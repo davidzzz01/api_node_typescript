@@ -1,0 +1,13 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(echo \"EXIT=$?\")",
+      "Bash(fuser -k 3111/tcp)",
+      "Bash(rm -f test.db*)",
+      "Bash(fuser -k 3111/tcp 2>/dev/null; sleep 0.5; rm -f test.db*; git status --short && echo \"--- resto ---\" && ls test.db* 2>&1 | head -2)"
+    ],
+    "additionalDirectories": [
+      "/home/davidzzz01/Documents/personal-projects/api_node_typescript"
+    ]
+  }
+}
